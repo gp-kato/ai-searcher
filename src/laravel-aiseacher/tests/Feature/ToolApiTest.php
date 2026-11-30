@@ -63,6 +63,22 @@ class ToolApiTest extends TestCase
             ->assertJsonPath('data.0.name', 'Article Assistant');
     }
 
+    public function test_tools_api_prefers_category_slug_when_it_matches_another_category_name(): void
+    {
+        $this->createCategory('動画', 'video');
+        $videoTools = $this->createCategory('video', 'video-tools');
+        $this->createTool($videoTools, 'Caption Tool');
+
+        $this->getJson('/api/tools?category=video')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 0);
+
+        $this->getJson('/api/tools?category=video-tools')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.name', 'Caption Tool');
+    }
+
     public function test_tools_api_sorts_by_favorite_count_when_popularity_is_requested(): void
     {
         $category = $this->createCategory('Writing', 'writing');

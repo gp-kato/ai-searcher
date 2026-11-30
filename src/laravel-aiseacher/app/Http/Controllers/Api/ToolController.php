@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Tag;
 use App\Models\Tool;
 use App\Models\ToolFunction;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -18,7 +19,7 @@ class ToolController extends Controller
     public function admin(): View
     {
         return view('admin.tools', [
-            'categories' => \App\Models\Category::query()->orderBy('name')->get(['id', 'name', 'slug']),
+            'categories' => Category::query()->orderBy('name')->get(['id', 'name', 'slug']),
             'tags' => Tag::query()->orderBy('name')->get(['id', 'name', 'slug']),
             'functions' => ToolFunction::query()->orderBy('name')->get(['id', 'name', 'slug']),
         ]);
@@ -117,8 +118,12 @@ class ToolController extends Controller
                 });
             })
             ->when($filters['category'] ?? null, function (Builder $query, string $category): void {
-                $query->whereHas('category', function (Builder $query) use ($category): void {
-                    $query->where('slug', $category)->orWhere('name', $category);
+                $column = Category::query()->where('slug', $category)->exists()
+                    ? 'slug'
+                    : 'name';
+
+                $query->whereHas('category', function (Builder $query) use ($category, $column): void {
+                    $query->where($column, $category);
                 });
             })
             ->when(($filters['pricing'] ?? 'all') === 'free', fn (Builder $query) => $query->whereIn('pricing_system', ['Free', 'Freemium']))
