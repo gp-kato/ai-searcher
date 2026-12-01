@@ -32,8 +32,6 @@
                 @else
                     <a class="submit-link" href="{{ route('logout') }}" onclick="event.preventDefault(); document.getElementById('logout-form').submit();">ログアウト</a>
                 @endif
-            @else
-                <a class="submit-link" href="{{ route('login') }}">管理者ログイン</a>
             @endauth
         </header>
 
