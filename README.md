@@ -38,8 +38,8 @@ AIツールをページネーション付きで取得します。指定できる
 動作確認用に、Factoryを使って管理者と非管理者を作成します。環境変数 `ADMIN_EMAIL`、`ADMIN_PASSWORD` は不要です。
 
 ```sh
-docker compose exec php sh -c "cd laravel-aiseacher && php artisan migrate"
-docker compose exec php sh -c "cd laravel-aiseacher && php artisan db:seed --class=DevelopmentSeeder"
+docker compose exec php sh -c "cd laravel-ai-searcher && php artisan migrate"
+docker compose exec php sh -c "cd laravel-ai-searcher && php artisan db:seed --class=DevelopmentSeeder"
 ```
 
 ログイン情報は `admin@example.com` / `test@example.com` ともにパスワード `password` です。このSeederは開発環境専用です。
@@ -49,7 +49,7 @@ docker compose exec php sh -c "cd laravel-aiseacher && php artisan db:seed --cla
 デプロイ環境のシークレットなどで `ADMIN_EMAIL` と `ADMIN_PASSWORD`（任意で `ADMIN_NAME`）を設定し、以下を実行します。本番用の `DatabaseSeeder` はFactoryやFakerを使わずに管理者を作成し、必須環境変数が不足している場合はエラーになります。再実行すると設定したパスワードで管理者情報を更新します。
 
 ```sh
-docker compose exec php sh -c "cd laravel-aiseacher && php artisan db:seed --force"
+docker compose exec php sh -c "cd laravel-ai-searcher && php artisan db:seed --force"
 ```
 
 お気に入り、参考評価、確認済みフラグの仕様は[ツール表示項目・お気に入り仕様](./docs/tool-metadata-and-favorites.md)を参照してください。
@@ -59,8 +59,8 @@ docker compose exec php sh -c "cd laravel-aiseacher && php artisan db:seed --for
 マイグレーション適用後、以下のコマンドでカテゴリ・AIツール・タグ・対応機能のサンプルデータを投入できます。Seederは専用の固定キーで既存レコードを更新するため、繰り返し実行しても重複しません。
 
 ```sh
-docker compose exec php sh -c "cd laravel-aiseacher && php artisan migrate"
-docker compose exec php sh -c "cd laravel-aiseacher && php artisan db:seed --class=SampleDataSeeder"
+docker compose exec php sh -c "cd laravel-ai-searcher && php artisan migrate"
+docker compose exec php sh -c "cd laravel-ai-searcher && php artisan db:seed --class=SampleDataSeeder"
 ```
 
 サンプルデータは4カテゴリ・12ツールで、`Free`・`Freemium`・`Paid`を含みます。画面は`http://localhost/`で確認できます。検索欄で「文章アシスタント」（ツール名）、「業務効率化」（カテゴリ）、「議事録」（タグ）、「文字起こし」（対応機能）を検索したり、カテゴリ・料金区分・新着順を切り替えたりしてください。「もっと見る」では2ページ目の3件が追加表示されます。APIで確認する場合は、`/api/tools?q=議事録`、`/api/tools?category=sample-writing&pricing=free`、`/api/tools?sort=newest&per_page=9&page=2`を開いてください。
