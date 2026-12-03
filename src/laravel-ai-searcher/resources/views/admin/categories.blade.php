@@ -33,7 +33,7 @@
                         </div>
 
                         <div class="sm:col-span-2 flex items-center justify-between">
-                            <a class="text-sm text-indigo-600 underline hover:text-indigo-900 dark:text-indigo-400" href="{{ route('admin.tools') }}">ツール追加へ戻る</a>
+                            <a class="text-sm text-indigo-600 underline hover:text-indigo-900 dark:text-indigo-400" href="{{ route('admin.tools') }}">ツール管理へ戻る</a>
                             <x-primary-button>カテゴリを追加</x-primary-button>
                         </div>
                     </form>

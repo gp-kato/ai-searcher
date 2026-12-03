@@ -18,7 +18,19 @@ class ToolController extends Controller
 {
     public function admin(): View
     {
+        return $this->toolManagementView();
+    }
+
+    public function edit(Tool $tool): View
+    {
+        return $this->toolManagementView($tool);
+    }
+
+    private function toolManagementView(?Tool $tool = null): View
+    {
         return view('admin.tools', [
+            'tool' => $tool?->load(['tags:id', 'functions:id']),
+            'tools' => Tool::query()->with('category:id,name')->orderBy('name')->get(),
             'categories' => Category::query()->orderBy('name')->get(['id', 'name', 'slug']),
             'tags' => Tag::query()->orderBy('name')->get(['id', 'name', 'slug']),
             'functions' => ToolFunction::query()->orderBy('name')->get(['id', 'name', 'slug']),
@@ -78,6 +90,39 @@ class ToolController extends Controller
         ], 201);
     }
 
+    public function update(Request $request, Tool $tool): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'url' => ['required', 'url:http,https', 'max:255'],
+            'description' => ['required', 'string', 'max:5000'],
+            'pricing_system' => ['required', 'in:Free,Freemium,Paid'],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'tag_ids' => ['nullable', 'array'],
+            'tag_ids.*' => ['integer', 'exists:tags,id'],
+            'function_ids' => ['nullable', 'array'],
+            'function_ids.*' => ['integer', 'exists:functions,id'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        DB::transaction(function () use ($validated, $tool): void {
+            $tool->update([
+                'name' => $validated['name'],
+                'url' => $validated['url'],
+                'description' => $validated['description'],
+                'pricing_system' => $validated['pricing_system'],
+                'category_id' => $validated['category_id'],
+                'is_active' => $validated['is_active'],
+            ]);
+            $tool->tags()->sync($validated['tag_ids'] ?? []);
+            $tool->functions()->sync($validated['function_ids'] ?? []);
+        });
+
+        return redirect()
+            ->route('admin.tools.edit', $tool)
+            ->with('status', 'ツール情報を更新しました。');
+    }
+
     public function tags(): JsonResponse
     {
         return response()->json([
@@ -104,6 +149,7 @@ class ToolController extends Controller
         ]);
 
         $tools = Tool::query()
+            ->where('is_active', true)
             ->with(['category:id,name,slug', 'tags:id,name,slug', 'functions:id,name,slug'])
             ->withAvg('ratings', 'rating')
             ->withCount('ratings')

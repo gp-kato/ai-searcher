@@ -11,7 +11,7 @@ class CategoryController extends Controller
     public function index(): JsonResponse
     {
         $categories = Category::query()
-            ->withCount('tools')
+            ->withCount(['tools' => fn ($query) => $query->where('is_active', true)])
             ->orderBy('name')
             ->get();
 

@@ -17,12 +17,14 @@ class Tool extends Model
         'pricing_system',
         'thumbnail',
         'is_verified',
+        'is_active',
     ];
 
     protected function casts(): array
     {
         return [
             'is_verified' => 'boolean',
+            'is_active' => 'boolean',
         ];
     }
 

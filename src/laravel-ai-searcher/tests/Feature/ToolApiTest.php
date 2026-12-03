@@ -34,6 +34,23 @@ class ToolApiTest extends TestCase
             ->assertJsonPath('data.0.tags.0.name', 'Text generation');
     }
 
+    public function test_tools_api_excludes_withdrawn_tools_and_category_counts_only_active_tools(): void
+    {
+        $category = $this->createCategory('Writing', 'writing');
+        $this->createTool($category, 'Published Tool');
+        $withdrawnTool = $this->createTool($category, 'Withdrawn Tool');
+        $withdrawnTool->update(['is_active' => false]);
+
+        $this->getJson('/api/tools')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.name', 'Published Tool');
+
+        $this->getJson('/api/categories')
+            ->assertOk()
+            ->assertJsonPath('data.0.tools_count', 1);
+    }
+
     public function test_tools_api_filters_by_keyword_category_and_pricing(): void
     {
         $writing = $this->createCategory('Writing', 'writing');
@@ -151,6 +168,70 @@ class ToolApiTest extends TestCase
         $this->assertDatabaseHas('tool_function', ['function_id' => $function->id]);
     }
 
+    public function test_admin_can_edit_tool_details_and_withdraw_or_republish_it(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $category = $this->createCategory('Writing', 'writing');
+        $newCategory = $this->createCategory('Images', 'images');
+        $oldTag = Tag::create(['name' => 'Old tag', 'slug' => 'old-tag']);
+        $newTag = Tag::create(['name' => 'New tag', 'slug' => 'new-tag']);
+        $oldFunction = ToolFunction::create(['name' => 'Old function', 'slug' => 'old-function']);
+        $newFunction = ToolFunction::create(['name' => 'New function', 'slug' => 'new-function']);
+        $tool = $this->createTool($category, 'Original Tool', 'Free');
+        $tool->tags()->attach($oldTag);
+        $tool->functions()->attach($oldFunction);
+
+        $this->actingAs($admin)
+            ->get(route('admin.tools.edit', $tool))
+            ->assertOk()
+            ->assertSee('Original Tool')
+            ->assertSee('登録済みツール');
+
+        $this->actingAs($admin)
+            ->put(route('admin.tools.update', $tool), [
+                'name' => 'Updated Tool',
+                'url' => 'https://updated.example.com',
+                'description' => 'Updated description.',
+                'pricing_system' => 'Paid',
+                'category_id' => $newCategory->id,
+                'tag_ids' => [$newTag->id],
+                'function_ids' => [$newFunction->id],
+                'is_active' => '0',
+            ])
+            ->assertRedirect(route('admin.tools.edit', $tool))
+            ->assertSessionHas('status', 'ツール情報を更新しました。');
+
+        $this->assertDatabaseHas('tools', [
+            'id' => $tool->id,
+            'name' => 'Updated Tool',
+            'url' => 'https://updated.example.com',
+            'pricing_system' => 'Paid',
+            'category_id' => $newCategory->id,
+            'is_active' => false,
+        ]);
+        $this->assertDatabaseHas('tag_tool', ['tool_id' => $tool->id, 'tag_id' => $newTag->id]);
+        $this->assertDatabaseMissing('tag_tool', ['tool_id' => $tool->id, 'tag_id' => $oldTag->id]);
+        $this->assertDatabaseHas('tool_function', ['tool_id' => $tool->id, 'function_id' => $newFunction->id]);
+        $this->assertDatabaseMissing('tool_function', ['tool_id' => $tool->id, 'function_id' => $oldFunction->id]);
+
+        $this->actingAs($admin)
+            ->put(route('admin.tools.update', $tool), [
+                'name' => 'Updated Tool',
+                'url' => 'https://updated.example.com',
+                'description' => 'Updated description.',
+                'pricing_system' => 'Paid',
+                'category_id' => $newCategory->id,
+                'is_active' => '1',
+            ])
+            ->assertRedirect(route('admin.tools.edit', $tool));
+
+        $this->assertDatabaseHas('tools', ['id' => $tool->id, 'is_active' => true]);
+        $this->getJson('/api/tools')
+            ->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.name', 'Updated Tool');
+    }
+
     public function test_tool_creation_validates_required_fields(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
@@ -171,6 +252,11 @@ class ToolApiTest extends TestCase
 
         $this->actingAs($user)
             ->get('/admin/tools')
+            ->assertForbidden();
+
+        $tool = $this->createTool($this->createCategory('Writing', 'writing'), 'Protected Tool');
+        $this->actingAs($user)
+            ->get(route('admin.tools.edit', $tool))
             ->assertForbidden();
     }
 
