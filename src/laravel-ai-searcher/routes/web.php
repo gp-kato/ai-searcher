@@ -21,6 +21,8 @@ Route::middleware('auth')->group(function () {
         Route::post('/categories', [CategoryController::class, 'store'])->name('admin.categories.store');
         Route::get('/tools', [ToolController::class, 'admin'])->name('admin.tools');
         Route::post('/tools', [ToolController::class, 'store'])->name('admin.tools.store');
+        Route::get('/tools/{tool}/edit', [ToolController::class, 'edit'])->name('admin.tools.edit');
+        Route::put('/tools/{tool}', [ToolController::class, 'update'])->name('admin.tools.update');
     });
 });
 

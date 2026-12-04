@@ -22,7 +22,7 @@
                 <a href="#popular">人気のツール</a>
                 @auth
                     @if(auth()->user()->isAdmin())
-                        <a href="{{ route('admin.tools') }}">ツールを追加</a>
+                        <a href="{{ route('admin.tools') }}">ツール管理</a>
                     @endif
                 @endauth
             </nav>
