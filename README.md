@@ -41,6 +41,8 @@ AI FINDERは、名前を知らないAIツールでも「やりたいこと」や
 - Blade、JavaScript、Vite
 - Docker Compose（PHP-FPM、Nginx、MySQLなど）
 
+Docker ComposeとPHPのDockerfileでは、Dockerイメージに固定バージョンタグを指定しています。バージョンを更新する場合は各定義を明示的に変更してください。
+
 ## ローカル環境で試す
 
 ### 必要な環境
