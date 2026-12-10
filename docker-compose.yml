@@ -1,6 +1,6 @@
 services: # サービス
   db: # (任意の文字列) サービスの名称：db
-    image: mysql:latest # 用いるdockerイメージの指定
+    image: mysql:8.4.6 # 用いるdockerイメージの指定
     container_name: "mysql" # (任意の文字列) コンテナの名称
     environment: # コンテナに渡す環境変数の指定
         MYSQL_ROOT_PASSWORD: root # ルートパスワード名
@@ -29,7 +29,7 @@ services: # サービス
       - ./src:/var/www
 
   nginx: # (任意の文字列) サービスの名称：nginx
-    image: nginx:latest # 用いるdockerイメージの指定
+    image: nginx:1.29.3-alpine3.22 # 用いるdockerイメージの指定
     container_name: "nginx" # (任意の文字列) コンテナの名称
     ports: # ポートフォワードの指定（ホスト側ポート：コンテナ側ポート）
       - 80:80
@@ -40,7 +40,7 @@ services: # サービス
       - php
 
   phpmyadmin: # (任意の文字列) サービスの名称：phpmyadmin
-    image: phpmyadmin/phpmyadmin:latest # 用いるdockerイメージの指定
+    image: phpmyadmin/phpmyadmin:5.2.3 # 用いるdockerイメージの指定
     container_name: "phpmyadmin" # (任意の文字列) コンテナの名称
     environment: # コンテナに渡す環境変数の指定
       - PMA_ARBITRARY=1 # サーバ設定：サーバーをローカル以外も指定
@@ -55,7 +55,7 @@ services: # サービス
       - ./phpmyadmin/sessions:/sessions
 
   node: # (任意の文字列) サービスの名称：node
-    image: node:latest # 最新のNode.jsバージョンを使用
+    image: node:24.12.0-alpine3.22 # 用いるdockerイメージの指定
     container_name: "node-alpine" # (任意の文字列) コンテナの名称
     tty: true # コンテナ内の標準出力とホストの出力を設定：trueを指定
     volumes: # (任意の文字列) ボリュームの名称とマウント先
@@ -68,7 +68,7 @@ services: # サービス
 
 
   mail: # (任意の文字列) サービスの名称：mail
-    image: mailhog/mailhog # 用いるdockerイメージの指定
+    image: mailhog/mailhog:v1.0.1 # 用いるdockerイメージの指定
     ports: # ポートフォワードの指定（ホスト側ポート：コンテナ側ポート）
       - 8025:8025
       - 1025:1025
