@@ -60,6 +60,7 @@ services: # サービス
     tty: true # コンテナ内の標準出力とホストの出力を設定：trueを指定
     volumes: # (任意の文字列) ボリュームの名称とマウント先
       - ./src:/var/www
+      - laravel_node_modules:/var/www/laravel-ai-searcher/node_modules
     # コンテナ起動後のカレントディレクトリを設定
     working_dir: /var/www # /var/wwwを指定
     ports:
@@ -77,3 +78,4 @@ volumes:
   db_data: # db のvolumes で名前付きボリュームにした「db_data:/var/lib/mysql」を db_data に命名する
   db_my.cnf: # db のvolumes で名前付きボリュームにした「db_my.cnf:/etc/mysql/conf.d/my.cnf」を db_my.cnf に命名する
   db_sql: # db のvolumes で名前付きボリュームにした「db_sql:/docker-entrypoint-initdb.d」を db_sql に命名する
+  laravel_node_modules:
