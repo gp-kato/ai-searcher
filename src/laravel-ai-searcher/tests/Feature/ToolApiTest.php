@@ -8,6 +8,7 @@ use App\Models\Tool;
 use App\Models\ToolFavorite;
 use App\Models\ToolFunction;
 use App\Models\User;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -267,11 +268,34 @@ class ToolApiTest extends TestCase
             ->assertSessionHas('status', 'ツールを追加しました。');
 
         $tool = Tool::where('name', 'Thumbnail Tool')->firstOrFail();
-        Storage::disk('public')->assertExists($tool->thumbnail);
+        /** @var FilesystemAdapter $publicDisk */
+        $publicDisk = Storage::disk('public');
+        $publicDisk->assertExists($tool->thumbnail);
 
         $this->getJson('/api/tools')
             ->assertOk()
-            ->assertJsonPath('data.0.thumbnail', Storage::disk('public')->url($tool->thumbnail));
+            ->assertJsonPath('data.0.thumbnail', $publicDisk->url($tool->thumbnail));
+    }
+
+    public function test_tool_creation_does_not_succeed_when_thumbnail_storage_fails(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $category = $this->createCategory('Writing', 'writing');
+        $filesystem = \Mockery::mock(FilesystemAdapter::class);
+        $filesystem->shouldReceive('putFileAs')->once()->andReturn(false);
+        Storage::shouldReceive('disk')->with('public')->andReturn($filesystem);
+
+        $this->actingAs($admin)->post('/admin/tools', [
+            'name' => 'Storage Failure Tool',
+            'url' => 'https://example.com/storage-failure-tool',
+            'description' => '画像保存失敗のテスト。',
+            'pricing_system' => 'Free',
+            'category_id' => $category->id,
+            'thumbnail' => $this->fakePng('failed.png'),
+        ])
+            ->assertSessionHasErrors('thumbnail');
+
+        $this->assertDatabaseMissing('tools', ['name' => 'Storage Failure Tool']);
     }
 
     public function test_admin_can_replace_and_remove_tool_thumbnail(): void
@@ -296,8 +320,10 @@ class ToolApiTest extends TestCase
             ->assertRedirect(route('admin.tools.edit', $tool));
 
         $tool->refresh();
-        Storage::disk('public')->assertMissing($oldPath);
-        Storage::disk('public')->assertExists($tool->thumbnail);
+        /** @var FilesystemAdapter $publicDisk */
+        $publicDisk = Storage::disk('public');
+        $publicDisk->assertMissing($oldPath);
+        $publicDisk->assertExists($tool->thumbnail);
         $replacementPath = $tool->thumbnail;
 
         $this->actingAs($admin)->put(route('admin.tools.update', $tool), [
@@ -313,7 +339,37 @@ class ToolApiTest extends TestCase
 
         $tool->refresh();
         $this->assertNull($tool->thumbnail);
-        Storage::disk('public')->assertMissing($replacementPath);
+        $publicDisk->assertMissing($replacementPath);
+    }
+
+    public function test_tool_update_does_not_succeed_when_thumbnail_storage_fails(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['is_admin' => true]);
+        $category = $this->createCategory('Writing', 'writing');
+        $tool = $this->createTool($category, 'Existing Thumbnail Tool');
+        $oldPath = $this->fakePng('existing.png')->store('tool-thumbnails', 'public');
+        $tool->update(['thumbnail' => $oldPath]);
+        $filesystem = \Mockery::mock(FilesystemAdapter::class);
+        $filesystem->shouldReceive('putFileAs')->once()->andReturn(false);
+        Storage::shouldReceive('disk')->with('public')->andReturn($filesystem);
+
+        $this->actingAs($admin)->put(route('admin.tools.update', $tool), [
+            'name' => 'Should Not Update',
+            'url' => 'https://example.com/should-not-update',
+            'description' => '画像保存失敗時に更新しないテスト。',
+            'pricing_system' => 'Paid',
+            'category_id' => $category->id,
+            'is_active' => '1',
+            'thumbnail' => $this->fakePng('failed.png'),
+        ])
+            ->assertSessionHasErrors('thumbnail');
+
+        $this->assertDatabaseHas('tools', [
+            'id' => $tool->id,
+            'name' => 'Existing Thumbnail Tool',
+            'thumbnail' => $oldPath,
+        ]);
     }
 
     public function test_tool_thumbnail_validation_rejects_invalid_files(): void

@@ -8,11 +8,13 @@ use App\Models\Tag;
 use App\Models\Tool;
 use App\Models\ToolFunction;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ToolController extends Controller
@@ -53,7 +55,7 @@ class ToolController extends Controller
             'function_ids.*' => ['integer', 'exists:functions,id'],
         ]);
 
-        $thumbnailPath = $request->file('thumbnail')?->store('tool-thumbnails', 'public');
+        $thumbnailPath = $this->storeThumbnail($request);
 
         try {
             $tool = DB::transaction(function () use ($validated, $thumbnailPath): Tool {
@@ -121,7 +123,7 @@ class ToolController extends Controller
         ]);
 
         $oldThumbnailPath = $tool->thumbnail;
-        $newThumbnailPath = $request->file('thumbnail')?->store('tool-thumbnails', 'public');
+        $newThumbnailPath = $this->storeThumbnail($request);
         $removeThumbnail = ! $request->hasFile('thumbnail') && ($validated['thumbnail_remove'] ?? false);
 
         try {
@@ -252,7 +254,27 @@ class ToolController extends Controller
             return $tool->thumbnail;
         }
 
-        return Storage::disk('public')->url($tool->thumbnail);
+        /** @var FilesystemAdapter $disk */
+        $disk = Storage::disk('public');
+
+        return $disk->url($tool->thumbnail);
+    }
+
+    private function storeThumbnail(Request $request): ?string
+    {
+        if (! $request->hasFile('thumbnail')) {
+            return null;
+        }
+
+        $path = $request->file('thumbnail')->store('tool-thumbnails', 'public');
+
+        if ($path === false) {
+            throw ValidationException::withMessages([
+                'thumbnail' => '画像の保存に失敗しました。もう一度お試しください。',
+            ]);
+        }
+
+        return $path;
     }
 
     private function deleteThumbnail(string $thumbnailPath): void
