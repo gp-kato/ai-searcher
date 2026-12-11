@@ -18,7 +18,7 @@
                     @endif
 
                     <h3 class="mb-5 text-lg font-medium">{{ $tool ? 'ツール情報を編集' : 'ツールを追加' }}</h3>
-                    <form method="POST" action="{{ $tool ? route('admin.tools.update', $tool) : route('admin.tools.store') }}" class="grid gap-5 sm:grid-cols-2">
+                    <form method="POST" enctype="multipart/form-data" action="{{ $tool ? route('admin.tools.update', $tool) : route('admin.tools.store') }}" class="grid gap-5 sm:grid-cols-2">
                         @csrf
                         @if($tool)
                             @method('PUT')
@@ -35,6 +35,25 @@
                             <x-input-label for="url" value="URL" />
                             <x-text-input id="url" name="url" type="url" class="mt-1 block w-full" :value="old('url', $tool?->url)" placeholder="https://example.com" required maxlength="255" />
                             <x-input-error :messages="$errors->get('url')" class="mt-2" />
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <x-input-label for="thumbnail" value="サムネイル画像" />
+                            @if($tool?->thumbnail)
+                                @php
+                                    $thumbnailUrl = str_starts_with($tool->thumbnail, 'http://') || str_starts_with($tool->thumbnail, 'https://')
+                                        ? $tool->thumbnail
+                                        : Illuminate\Support\Facades\Storage::disk('public')->url($tool->thumbnail);
+                                @endphp
+                                <img src="{{ $thumbnailUrl }}" alt="{{ $tool->name }}のサムネイル" class="mb-3 mt-2 h-32 w-48 rounded border border-gray-200 object-cover dark:border-gray-700">
+                                <label class="mb-3 inline-flex items-center gap-2">
+                                    <input type="checkbox" name="thumbnail_remove" value="1" @checked(old('thumbnail_remove')) class="rounded border-gray-300 text-indigo-600 shadow-sm">
+                                    <span class="text-sm text-gray-700 dark:text-gray-300">現在の画像を削除</span>
+                                </label>
+                            @endif
+                            <input id="thumbnail" name="thumbnail" type="file" accept="image/jpeg,image/png,image/webp" class="mt-1 block w-full text-sm text-gray-700 file:mr-4 file:rounded-md file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100 dark:text-gray-300">
+                            <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">JPEG、PNG、WebP（最大2MB）</p>
+                            <x-input-error :messages="$errors->get('thumbnail')" class="mt-2" />
                         </div>
 
                         <div class="sm:col-span-2">

@@ -8,7 +8,10 @@ use App\Models\Tool;
 use App\Models\ToolFavorite;
 use App\Models\ToolFunction;
 use App\Models\User;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class ToolApiTest extends TestCase
@@ -246,6 +249,160 @@ class ToolApiTest extends TestCase
             ]);
     }
 
+    public function test_admin_can_upload_tool_thumbnail(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['is_admin' => true]);
+        $category = $this->createCategory('Writing', 'writing');
+        $thumbnail = $this->fakePng('thumbnail.png');
+
+        $this->actingAs($admin)->post('/admin/tools', [
+            'name' => 'Thumbnail Tool',
+            'url' => 'https://example.com/thumbnail-tool',
+            'description' => 'ツールサムネイルの登録テスト。',
+            'pricing_system' => 'Free',
+            'category_id' => $category->id,
+            'thumbnail' => $thumbnail,
+        ])
+            ->assertRedirect('/admin/tools')
+            ->assertSessionHas('status', 'ツールを追加しました。');
+
+        $tool = Tool::where('name', 'Thumbnail Tool')->firstOrFail();
+        /** @var FilesystemAdapter $publicDisk */
+        $publicDisk = Storage::disk('public');
+        $publicDisk->assertExists($tool->thumbnail);
+
+        $this->getJson('/api/tools')
+            ->assertOk()
+            ->assertJsonPath('data.0.thumbnail', $publicDisk->url($tool->thumbnail));
+    }
+
+    public function test_tool_creation_does_not_succeed_when_thumbnail_storage_fails(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $category = $this->createCategory('Writing', 'writing');
+        $filesystem = \Mockery::mock(FilesystemAdapter::class);
+        $filesystem->shouldReceive('putFileAs')->once()->andReturn(false);
+        Storage::shouldReceive('disk')->with('public')->andReturn($filesystem);
+
+        $this->actingAs($admin)->post('/admin/tools', [
+            'name' => 'Storage Failure Tool',
+            'url' => 'https://example.com/storage-failure-tool',
+            'description' => '画像保存失敗のテスト。',
+            'pricing_system' => 'Free',
+            'category_id' => $category->id,
+            'thumbnail' => $this->fakePng('failed.png'),
+        ])
+            ->assertSessionHasErrors('thumbnail');
+
+        $this->assertDatabaseMissing('tools', ['name' => 'Storage Failure Tool']);
+    }
+
+    public function test_admin_can_replace_and_remove_tool_thumbnail(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['is_admin' => true]);
+        $category = $this->createCategory('Writing', 'writing');
+        $tool = $this->createTool($category, 'Thumbnail Tool');
+        $oldPath = $this->fakePng('old.png')->store('tool-thumbnails', 'public');
+        $tool->update(['thumbnail' => $oldPath]);
+
+        $newPath = $this->fakePng('new.png');
+        $this->actingAs($admin)->put(route('admin.tools.update', $tool), [
+            'name' => 'Thumbnail Tool',
+            'url' => 'https://example.com/thumbnail-tool',
+            'description' => 'サムネイル差し替えテスト。',
+            'pricing_system' => 'Free',
+            'category_id' => $category->id,
+            'is_active' => '1',
+            'thumbnail' => $newPath,
+        ])
+            ->assertRedirect(route('admin.tools.edit', $tool));
+
+        $tool->refresh();
+        /** @var FilesystemAdapter $publicDisk */
+        $publicDisk = Storage::disk('public');
+        $publicDisk->assertMissing($oldPath);
+        $publicDisk->assertExists($tool->thumbnail);
+        $replacementPath = $tool->thumbnail;
+
+        $this->actingAs($admin)->put(route('admin.tools.update', $tool), [
+            'name' => 'Thumbnail Tool',
+            'url' => 'https://example.com/thumbnail-tool',
+            'description' => 'サムネイル削除テスト。',
+            'pricing_system' => 'Free',
+            'category_id' => $category->id,
+            'is_active' => '1',
+            'thumbnail_remove' => '1',
+        ])
+            ->assertRedirect(route('admin.tools.edit', $tool));
+
+        $tool->refresh();
+        $this->assertNull($tool->thumbnail);
+        $publicDisk->assertMissing($replacementPath);
+    }
+
+    public function test_tool_update_does_not_succeed_when_thumbnail_storage_fails(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['is_admin' => true]);
+        $category = $this->createCategory('Writing', 'writing');
+        $tool = $this->createTool($category, 'Existing Thumbnail Tool');
+        $oldPath = $this->fakePng('existing.png')->store('tool-thumbnails', 'public');
+        $tool->update(['thumbnail' => $oldPath]);
+        $filesystem = \Mockery::mock(FilesystemAdapter::class);
+        $filesystem->shouldReceive('putFileAs')->once()->andReturn(false);
+        Storage::shouldReceive('disk')->with('public')->andReturn($filesystem);
+
+        $this->actingAs($admin)->put(route('admin.tools.update', $tool), [
+            'name' => 'Should Not Update',
+            'url' => 'https://example.com/should-not-update',
+            'description' => '画像保存失敗時に更新しないテスト。',
+            'pricing_system' => 'Paid',
+            'category_id' => $category->id,
+            'is_active' => '1',
+            'thumbnail' => $this->fakePng('failed.png'),
+        ])
+            ->assertSessionHasErrors('thumbnail');
+
+        $this->assertDatabaseHas('tools', [
+            'id' => $tool->id,
+            'name' => 'Existing Thumbnail Tool',
+            'thumbnail' => $oldPath,
+        ]);
+    }
+
+    public function test_tool_thumbnail_validation_rejects_invalid_files(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['is_admin' => true]);
+        $category = $this->createCategory('Writing', 'writing');
+
+        $this->actingAs($admin)->post('/admin/tools', [
+            'name' => 'Invalid Thumbnail',
+            'url' => 'https://example.com/invalid-thumbnail',
+            'description' => '不正なサムネイルのテスト。',
+            'pricing_system' => 'Free',
+            'category_id' => $category->id,
+            'thumbnail' => UploadedFile::fake()->create('document.pdf', 100, 'application/pdf'),
+        ])
+            ->assertSessionHasErrors('thumbnail');
+
+        $this->assertDatabaseMissing('tools', ['name' => 'Invalid Thumbnail']);
+
+        $this->actingAs($admin)->post('/admin/tools', [
+            'name' => 'Oversized Thumbnail',
+            'url' => 'https://example.com/oversized-thumbnail',
+            'description' => 'サイズ超過サムネイルのテスト。',
+            'pricing_system' => 'Free',
+            'category_id' => $category->id,
+            'thumbnail' => UploadedFile::fake()->create('large.png', 2049, 'image/png'),
+        ])
+            ->assertSessionHasErrors('thumbnail');
+
+        $this->assertDatabaseMissing('tools', ['name' => 'Oversized Thumbnail']);
+    }
+
     public function test_tool_admin_page_rejects_non_admin_users(): void
     {
         $user = User::factory()->create(['is_admin' => false]);
@@ -372,6 +529,13 @@ class ToolApiTest extends TestCase
         $this->putJson("/api/ratings/{$tool->id}", ['rating' => 6], ['X-Browser-Id' => $browserId])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('rating');
+    }
+
+    private function fakePng(string $name): UploadedFile
+    {
+        $content = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M/wHwAF/gJ/AOUYAe8AAAAASUVORK5CYII=', true);
+
+        return UploadedFile::fake()->createWithContent($name, $content);
     }
 
     private function createCategory(string $name, string $slug): Category
