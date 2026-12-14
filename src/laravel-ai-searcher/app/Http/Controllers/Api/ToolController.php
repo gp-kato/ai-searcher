@@ -69,7 +69,7 @@ class ToolController extends Controller
 
         if (($filters['sort'] ?? 'naming') === 'newest') {
             $tools->orderByDesc('created_at')->orderByDesc('id');
-        } elseif (($filters['sort'] ?? 'recommended') === 'popularity') {
+        } elseif (($filters['sort'] ?? 'naming') === 'popularity') {
             $tools->orderByDesc('favorites_count')->orderBy('name')->orderBy('id');
         } else {
             $tools->orderBy('name')->orderBy('id');
