@@ -69,6 +69,8 @@ docker compose exec php sh -c "cd laravel-ai-searcher && test -f .env || cp .env
 docker compose exec node sh -c "cd laravel-ai-searcher && npm ci && npm run build"
 ```
 
+アップロード画像はDocker構成のNginxが`storage/app/public`から直接配信します。Windows/Docker環境でシンボリックリンクを作成できなくても表示できます。
+
 MySQLコンテナが起動するまで少し待ち、`docker compose ps`でサービスの状態を確認してから、テーブルと開発用データを作成します。DB接続エラーになる場合は、起動を待ってからマイグレーションを再実行してください。
 
 ```sh
