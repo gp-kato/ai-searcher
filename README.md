@@ -41,6 +41,8 @@ AI FINDERは、名前を知らないAIツールでも「やりたいこと」や
 - Blade、JavaScript、Vite
 - Docker Compose（PHP-FPM、Nginx、MySQLなど）
 
+Docker ComposeとPHPのDockerfileでは、Dockerイメージに固定バージョンタグを指定しています。MySQL 9.7.4とNode.js 26.15.0はLTS、Nginx 1.30.9はStable系列を採用しています。バージョンを更新する場合は各定義を明示的に変更してください。
+
 ## ローカル環境で試す
 
 ### 必要な環境
@@ -53,6 +55,7 @@ PHP・Composer・Node.js・MySQLはDockerコンテナで動かすため、ホス
 
 このDocker Compose構成はローカル開発用です。データベースの初期ユーザー名・パスワードを含め、本番環境では使用しないでください。
 Node.js依存パッケージはLinux側の名前付きボリュームに保存するため、Windowsの共有フォルダー上でも`npm ci`が`.bin`のシンボリックリンク作成で失敗しません。
+既存の名前付きDBボリュームを異なるMySQLメジャーバージョンへ更新する場合は、起動前に必要なデータをバックアップしてください。
 
 ### クローンから起動まで
 
