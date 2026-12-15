@@ -37,6 +37,22 @@ class ToolApiTest extends TestCase
             ->assertJsonPath('data.0.tags.0.name', 'Text generation');
     }
 
+    public function test_tool_thumbnail_url_supports_missing_external_and_public_disk_images(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('tool-thumbnails/example.png', 'image');
+
+        $this->assertNull((new Tool)->thumbnail_url);
+        $this->assertSame(
+            'https://example.com/image.png',
+            (new Tool(['thumbnail' => 'https://example.com/image.png']))->thumbnail_url,
+        );
+        $this->assertSame(
+            Storage::disk('public')->url('tool-thumbnails/example.png'),
+            (new Tool(['thumbnail' => 'tool-thumbnails/example.png']))->thumbnail_url,
+        );
+    }
+
     public function test_tools_api_excludes_withdrawn_tools_and_category_counts_only_active_tools(): void
     {
         $category = $this->createCategory('Writing', 'writing');

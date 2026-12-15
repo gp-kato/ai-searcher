@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Support\Facades\Storage;
 
 class Tool extends Model
 {
@@ -26,6 +29,24 @@ class Tool extends Model
             'is_verified' => 'boolean',
             'is_active' => 'boolean',
         ];
+    }
+
+    protected function thumbnailUrl(): Attribute
+    {
+        return Attribute::get(function (): ?string {
+            if (! $this->thumbnail) {
+                return null;
+            }
+
+            if (str_starts_with($this->thumbnail, 'http://') || str_starts_with($this->thumbnail, 'https://')) {
+                return $this->thumbnail;
+            }
+
+            /** @var FilesystemAdapter $disk */
+            $disk = Storage::disk('public');
+
+            return $disk->url($this->thumbnail);
+        });
     }
 
     public function category(): BelongsTo

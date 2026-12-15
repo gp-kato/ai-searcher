@@ -8,10 +8,8 @@ use App\Models\Tag;
 use App\Models\Tool;
 use App\Models\ToolFunction;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 
 class ToolController extends Controller
 {
@@ -82,7 +80,7 @@ class ToolController extends Controller
             'url' => $tool->url,
             'description' => $tool->description,
             'pricing_system' => $tool->pricing_system,
-            'thumbnail' => $this->thumbnailUrl($tool),
+            'thumbnail' => $tool->thumbnail_url,
             'is_verified' => $tool->is_verified,
             'category' => $tool->category,
             'tags' => $tool->tags,
@@ -100,21 +98,5 @@ class ToolController extends Controller
                 'last_page' => $tools->lastPage(),
             ],
         ]);
-    }
-
-    private function thumbnailUrl(Tool $tool): ?string
-    {
-        if (! $tool->thumbnail) {
-            return null;
-        }
-
-        if (str_starts_with($tool->thumbnail, 'http://') || str_starts_with($tool->thumbnail, 'https://')) {
-            return $tool->thumbnail;
-        }
-
-        /** @var FilesystemAdapter $disk */
-        $disk = Storage::disk('public');
-
-        return $disk->url($tool->thumbnail);
     }
 }
