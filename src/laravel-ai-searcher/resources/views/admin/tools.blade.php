@@ -39,13 +39,8 @@
 
                         <div class="sm:col-span-2">
                             <x-input-label for="thumbnail" value="サムネイル画像" />
-                            @if($tool?->thumbnail)
-                                @php
-                                    $thumbnailUrl = str_starts_with($tool->thumbnail, 'http://') || str_starts_with($tool->thumbnail, 'https://')
-                                        ? $tool->thumbnail
-                                        : Illuminate\Support\Facades\Storage::disk('public')->url($tool->thumbnail);
-                                @endphp
-                                <img src="{{ $thumbnailUrl }}" alt="{{ $tool->name }}のサムネイル" class="mb-3 mt-2 h-32 w-48 rounded border border-gray-200 object-cover dark:border-gray-700">
+                            @if($tool?->thumbnail_url)
+                                <img src="{{ $tool->thumbnail_url }}" alt="{{ $tool->name }}のサムネイル" class="mb-3 mt-2 h-32 w-48 rounded border border-gray-200 object-cover dark:border-gray-700">
                                 <label class="mb-3 inline-flex items-center gap-2">
                                     <input type="checkbox" name="thumbnail_remove" value="1" @checked(old('thumbnail_remove')) class="rounded border-gray-300 text-indigo-600 shadow-sm">
                                     <span class="text-sm text-gray-700 dark:text-gray-300">現在の画像を削除</span>
