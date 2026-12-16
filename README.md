@@ -160,3 +160,13 @@ php artisan db:seed --force
 ### サンプルデータでの検索例
 
 「文章アシスタント」（ツール名）、「業務効率化」（カテゴリ）、「議事録」（タグ）、「文字起こし」（対応機能）で検索できます。APIでは `/api/tools?q=議事録`、`/api/tools?category=sample-writing&pricing=free`、`/api/tools?sort=newest&per_page=9&page=2` で確認できます。
+
+## テスト
+
+Laravelのテストは、DockerのPHPコンテナから以下のコマンドで実行できます。
+
+```sh
+docker compose exec php sh -c "cd laravel-ai-searcher && php artisan test"
+```
+
+テスト結果には、各テストの成功・失敗とアサーション数が表示されます。
