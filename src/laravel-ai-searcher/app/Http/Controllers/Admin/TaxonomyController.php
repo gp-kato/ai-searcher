@@ -15,12 +15,12 @@ class TaxonomyController extends Controller
 {
     public function storeTag(Request $request): RedirectResponse
     {
-        return $this->storeTaxonomy($request, Tag::class, 'tags', 'タグ');
+        return $this->storeTaxonomy($request, Tag::class, 'tags', 'タグ', 'tag_create');
     }
 
     public function updateTag(Request $request, Tag $tag): RedirectResponse
     {
-        return $this->updateTaxonomy($request, $tag, 'tags', 'タグ');
+        return $this->updateTaxonomy($request, $tag, 'tags', 'タグ', "tag_update.{$tag->id}");
     }
 
     public function destroyTag(Tag $tag): RedirectResponse
@@ -30,12 +30,12 @@ class TaxonomyController extends Controller
 
     public function storeFunction(Request $request): RedirectResponse
     {
-        return $this->storeTaxonomy($request, ToolFunction::class, 'functions', '対応機能');
+        return $this->storeTaxonomy($request, ToolFunction::class, 'functions', '対応機能', 'function_create');
     }
 
     public function updateFunction(Request $request, ToolFunction $function): RedirectResponse
     {
-        return $this->updateTaxonomy($request, $function, 'functions', '対応機能');
+        return $this->updateTaxonomy($request, $function, 'functions', '対応機能', "function_update.{$function->id}");
     }
 
     public function destroyFunction(ToolFunction $function): RedirectResponse
@@ -46,16 +46,16 @@ class TaxonomyController extends Controller
     /**
      * @param  class-string<Tag|ToolFunction>  $modelClass
      */
-    private function storeTaxonomy(Request $request, string $modelClass, string $table, string $label): RedirectResponse
+    private function storeTaxonomy(Request $request, string $modelClass, string $table, string $label, string $inputKey): RedirectResponse
     {
-        $modelClass::query()->create($this->validatedAttributes($request, $table));
+        $modelClass::query()->create($this->validatedAttributes($request, $table, $inputKey));
 
         return $this->redirectWithStatus("{$label}を追加しました。");
     }
 
-    private function updateTaxonomy(Request $request, Tag|ToolFunction $model, string $table, string $label): RedirectResponse
+    private function updateTaxonomy(Request $request, Tag|ToolFunction $model, string $table, string $label, string $inputKey): RedirectResponse
     {
-        $model->update($this->validatedAttributes($request, $table, $model));
+        $model->update($this->validatedAttributes($request, $table, $inputKey, $model));
 
         return $this->redirectWithStatus("{$label}を更新しました。");
     }
@@ -73,7 +73,7 @@ class TaxonomyController extends Controller
     /**
      * @return array{name: string, slug: string}
      */
-    private function validatedAttributes(Request $request, string $table, ?Model $model = null): array
+    private function validatedAttributes(Request $request, string $table, string $inputKey, ?Model $model = null): array
     {
         $uniqueName = Rule::unique($table, 'name');
         $uniqueSlug = Rule::unique($table, 'slug');
@@ -83,10 +83,12 @@ class TaxonomyController extends Controller
             $uniqueSlug->ignore($model);
         }
 
-        return $request->validate([
-            'name' => ['required', 'string', 'max:255', $uniqueName],
-            'slug' => ['required', 'string', 'max:255', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $uniqueSlug],
+        $validated = $request->validate([
+            "{$inputKey}.name" => ['required', 'string', 'max:255', $uniqueName],
+            "{$inputKey}.slug" => ['required', 'string', 'max:255', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $uniqueSlug],
         ]);
+
+        return data_get($validated, $inputKey);
     }
 
     private function redirectWithStatus(string $status): RedirectResponse

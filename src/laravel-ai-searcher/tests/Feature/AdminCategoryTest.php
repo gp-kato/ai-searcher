@@ -17,8 +17,10 @@ class AdminCategoryTest extends TestCase
 
         $this->actingAs($admin)
             ->post(route('admin.categories.store'), [
-                'name' => '文章生成',
-                'slug' => 'text-generation',
+                'category_create' => [
+                    'name' => '文章生成',
+                    'slug' => 'text-generation',
+                ],
             ])
             ->assertRedirect(route('admin.categories'))
             ->assertSessionHas('status', 'カテゴリを追加しました。');
@@ -40,11 +42,13 @@ class AdminCategoryTest extends TestCase
         $this->actingAs($admin)
             ->from(route('admin.categories'))
             ->post(route('admin.categories.store'), [
-                'name' => '文章生成',
-                'slug' => 'invalid slug',
+                'category_create' => [
+                    'name' => '文章生成',
+                    'slug' => 'invalid slug',
+                ],
             ])
             ->assertRedirect(route('admin.categories'))
-            ->assertSessionHasErrors(['name', 'slug']);
+            ->assertSessionHasErrors(['category_create.name', 'category_create.slug']);
 
         $this->assertDatabaseCount('categories', 1);
     }
@@ -59,8 +63,10 @@ class AdminCategoryTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('admin.categories.store'), [
-                'name' => '文章生成',
-                'slug' => 'text-generation',
+                'category_create' => [
+                    'name' => '文章生成',
+                    'slug' => 'text-generation',
+                ],
             ])
             ->assertForbidden();
 

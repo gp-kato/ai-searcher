@@ -32,11 +32,11 @@
                             @csrf
                             <div>
                                 <x-input-label for="category-name" value="カテゴリ名" />
-                                <x-text-input id="category-name" name="name" type="text" class="mt-1 block w-full" :value="old('name')" required maxlength="255" />
+                                <x-text-input id="category-name" name="category_create[name]" type="text" class="mt-1 block w-full" :value="old('category_create.name')" required maxlength="255" />
                             </div>
                             <div>
                                 <x-input-label for="category-slug" value="slug（英小文字・数字・ハイフン）" />
-                                <x-text-input id="category-slug" name="slug" type="text" class="mt-1 block w-full" :value="old('slug')" required maxlength="255" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+                                <x-text-input id="category-slug" name="category_create[slug]" type="text" class="mt-1 block w-full" :value="old('category_create.slug')" required maxlength="255" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
                             </div>
                             <div class="sm:col-span-2 flex items-center justify-between">
                                 <a class="text-sm text-indigo-600 underline hover:text-indigo-900 dark:text-indigo-400" href="{{ route('admin.tools') }}">ツール管理へ戻る</a>
@@ -52,8 +52,8 @@
                                 <form method="POST" action="{{ route('admin.categories.update', $category) }}" class="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                                     @csrf
                                     @method('PUT')
-                                    <x-text-input aria-label="カテゴリ名" name="name" type="text" class="block w-full" :value="$category->name" required maxlength="255" />
-                                    <x-text-input aria-label="カテゴリslug" name="slug" type="text" class="block w-full" :value="$category->slug" required maxlength="255" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+                                    <x-text-input aria-label="カテゴリ名" name="category_update[{{ $category->id }}][name]" type="text" class="block w-full" :value="old('category_update.' . $category->id . '.name', $category->name)" required maxlength="255" />
+                                    <x-text-input aria-label="カテゴリslug" name="category_update[{{ $category->id }}][slug]" type="text" class="block w-full" :value="old('category_update.' . $category->id . '.slug', $category->slug)" required maxlength="255" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
                                     <x-primary-button>変更を保存</x-primary-button>
                                 </form>
                                 <div class="mt-2 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
@@ -84,11 +84,11 @@
                             @csrf
                             <div>
                                 <x-input-label for="tag-name" value="タグ名" />
-                                <x-text-input id="tag-name" name="name" type="text" class="mt-1 block w-full" required maxlength="255" />
+                                <x-text-input id="tag-name" name="tag_create[name]" type="text" class="mt-1 block w-full" :value="old('tag_create.name')" required maxlength="255" />
                             </div>
                             <div>
                                 <x-input-label for="tag-slug" value="slug（英小文字・数字・ハイフン）" />
-                                <x-text-input id="tag-slug" name="slug" type="text" class="mt-1 block w-full" required maxlength="255" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+                                <x-text-input id="tag-slug" name="tag_create[slug]" type="text" class="mt-1 block w-full" :value="old('tag_create.slug')" required maxlength="255" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
                             </div>
                             <div class="sm:col-span-2 flex justify-end"><x-primary-button>タグを追加</x-primary-button></div>
                         </form>
@@ -101,8 +101,8 @@
                                 <form method="POST" action="{{ route('admin.tags.update', $tag) }}" class="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                                     @csrf
                                     @method('PUT')
-                                    <x-text-input aria-label="タグ名" name="name" type="text" class="block w-full" :value="$tag->name" required maxlength="255" />
-                                    <x-text-input aria-label="タグslug" name="slug" type="text" class="block w-full" :value="$tag->slug" required maxlength="255" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+                                    <x-text-input aria-label="タグ名" name="tag_update[{{ $tag->id }}][name]" type="text" class="block w-full" :value="old('tag_update.' . $tag->id . '.name', $tag->name)" required maxlength="255" />
+                                    <x-text-input aria-label="タグslug" name="tag_update[{{ $tag->id }}][slug]" type="text" class="block w-full" :value="old('tag_update.' . $tag->id . '.slug', $tag->slug)" required maxlength="255" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
                                     <x-primary-button>変更を保存</x-primary-button>
                                 </form>
                                 <div class="mt-2 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
@@ -129,11 +129,11 @@
                             @csrf
                             <div>
                                 <x-input-label for="function-name" value="対応機能名" />
-                                <x-text-input id="function-name" name="name" type="text" class="mt-1 block w-full" required maxlength="255" />
+                                <x-text-input id="function-name" name="function_create[name]" type="text" class="mt-1 block w-full" :value="old('function_create.name')" required maxlength="255" />
                             </div>
                             <div>
                                 <x-input-label for="function-slug" value="slug（英小文字・数字・ハイフン）" />
-                                <x-text-input id="function-slug" name="slug" type="text" class="mt-1 block w-full" required maxlength="255" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+                                <x-text-input id="function-slug" name="function_create[slug]" type="text" class="mt-1 block w-full" :value="old('function_create.slug')" required maxlength="255" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
                             </div>
                             <div class="sm:col-span-2 flex justify-end"><x-primary-button>対応機能を追加</x-primary-button></div>
                         </form>
@@ -146,8 +146,8 @@
                                 <form method="POST" action="{{ route('admin.functions.update', $function) }}" class="grid gap-3 sm:grid-cols-[1fr_1fr_auto]">
                                     @csrf
                                     @method('PUT')
-                                    <x-text-input aria-label="対応機能名" name="name" type="text" class="block w-full" :value="$function->name" required maxlength="255" />
-                                    <x-text-input aria-label="対応機能slug" name="slug" type="text" class="block w-full" :value="$function->slug" required maxlength="255" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
+                                    <x-text-input aria-label="対応機能名" name="function_update[{{ $function->id }}][name]" type="text" class="block w-full" :value="old('function_update.' . $function->id . '.name', $function->name)" required maxlength="255" />
+                                    <x-text-input aria-label="対応機能slug" name="function_update[{{ $function->id }}][slug]" type="text" class="block w-full" :value="old('function_update.' . $function->id . '.slug', $function->slug)" required maxlength="255" pattern="[a-z0-9]+(-[a-z0-9]+)*" />
                                     <x-primary-button>変更を保存</x-primary-button>
                                 </form>
                                 <div class="mt-2 flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">

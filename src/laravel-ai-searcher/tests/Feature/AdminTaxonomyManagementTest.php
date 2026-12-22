@@ -33,8 +33,12 @@ class AdminTaxonomyManagementTest extends TestCase
 
         $this->actingAs($admin)
             ->put(route('admin.categories.update', $category), [
-                'name' => 'Text tools',
-                'slug' => 'text-tools',
+                'category_update' => [
+                    $category->id => [
+                        'name' => 'Text tools',
+                        'slug' => 'text-tools',
+                    ],
+                ],
             ])
             ->assertRedirect(route('admin.categories'));
 
@@ -84,13 +88,15 @@ class AdminTaxonomyManagementTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->post(route('admin.tags.store'), ['name' => 'Drafting', 'slug' => 'drafting'])
+            ->post(route('admin.tags.store'), ['tag_create' => ['name' => 'Drafting', 'slug' => 'drafting']])
             ->assertRedirect(route('admin.categories'));
 
         $tag = Tag::query()->where('slug', 'drafting')->firstOrFail();
         $tool->tags()->attach($tag);
 
-        $this->put(route('admin.tags.update', $tag), ['name' => 'Writing', 'slug' => 'writing-tag'])
+        $this->put(route('admin.tags.update', $tag), [
+            'tag_update' => [$tag->id => ['name' => 'Writing', 'slug' => 'writing-tag']],
+        ])
             ->assertRedirect(route('admin.categories'));
 
         $this->delete(route('admin.tags.destroy', $tag))
@@ -113,13 +119,15 @@ class AdminTaxonomyManagementTest extends TestCase
         ]);
 
         $this->actingAs($admin)
-            ->post(route('admin.functions.store'), ['name' => 'Summarization', 'slug' => 'summarization'])
+            ->post(route('admin.functions.store'), ['function_create' => ['name' => 'Summarization', 'slug' => 'summarization']])
             ->assertRedirect(route('admin.categories'));
 
         $function = ToolFunction::query()->where('slug', 'summarization')->firstOrFail();
         $tool->functions()->attach($function);
 
-        $this->put(route('admin.functions.update', $function), ['name' => 'Text summary', 'slug' => 'text-summary'])
+        $this->put(route('admin.functions.update', $function), [
+            'function_update' => [$function->id => ['name' => 'Text summary', 'slug' => 'text-summary']],
+        ])
             ->assertRedirect(route('admin.categories'));
 
         $this->delete(route('admin.functions.destroy', $function))
@@ -134,13 +142,38 @@ class AdminTaxonomyManagementTest extends TestCase
         $user = User::factory()->create(['is_admin' => false]);
 
         $this->actingAs($user)
-            ->post(route('admin.tags.store'), ['name' => 'Drafting', 'slug' => 'drafting'])
+            ->post(route('admin.tags.store'), ['tag_create' => ['name' => 'Drafting', 'slug' => 'drafting']])
             ->assertForbidden();
 
-        $this->post(route('admin.functions.store'), ['name' => 'Summarization', 'slug' => 'summarization'])
+        $this->post(route('admin.functions.store'), ['function_create' => ['name' => 'Summarization', 'slug' => 'summarization']])
             ->assertForbidden();
 
         $this->assertDatabaseCount('tags', 0);
         $this->assertDatabaseCount('functions', 0);
+    }
+
+    public function test_failed_tag_submission_restores_values_only_in_the_tag_form(): void
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        $category = Category::query()->create(['name' => 'Writing', 'slug' => 'writing']);
+        $tag = Tag::query()->create(['name' => 'Existing tag', 'slug' => 'existing-tag']);
+        $function = ToolFunction::query()->create(['name' => 'Existing function', 'slug' => 'existing-function']);
+
+        $this->actingAs($admin)
+            ->from(route('admin.categories'))
+            ->post(route('admin.tags.store'), [
+                'tag_create' => ['name' => 'Tag draft', 'slug' => 'invalid slug'],
+            ])
+            ->assertRedirect(route('admin.categories'))
+            ->assertSessionHasErrors('tag_create.slug')
+            ->assertSessionHas('_old_input.tag_create.name', 'Tag draft')
+            ->assertSessionMissing('_old_input.category_create.name')
+            ->assertSessionMissing('_old_input.tag_update.'.$tag->id.'.name')
+            ->assertSessionMissing('_old_input.function_create.name')
+            ->assertSessionMissing('_old_input.function_update.'.$function->id.'.name');
+
+        $response = $this->get(route('admin.categories'))->assertOk();
+        $this->assertSame(1, substr_count($response->getContent(), 'value="Tag draft"'));
+        $this->assertDatabaseHas('categories', ['id' => $category->id]);
     }
 }

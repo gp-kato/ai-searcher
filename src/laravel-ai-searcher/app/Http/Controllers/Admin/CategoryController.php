@@ -27,23 +27,24 @@ class CategoryController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255', 'unique:categories,name'],
-            'slug' => ['required', 'string', 'max:255', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', 'unique:categories,slug'],
+            'category_create.name' => ['required', 'string', 'max:255', 'unique:categories,name'],
+            'category_create.slug' => ['required', 'string', 'max:255', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', 'unique:categories,slug'],
         ]);
 
-        Category::query()->create($validated);
+        Category::query()->create($validated['category_create']);
 
         return redirect()->route('admin.categories')->with('status', 'カテゴリを追加しました。');
     }
 
     public function update(Request $request, Category $category): RedirectResponse
     {
+        $inputKey = "category_update.{$category->id}";
         $validated = $request->validate([
-            'name' => ['required', 'string', 'max:255', Rule::unique('categories', 'name')->ignore($category)],
-            'slug' => ['required', 'string', 'max:255', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', Rule::unique('categories', 'slug')->ignore($category)],
+            "{$inputKey}.name" => ['required', 'string', 'max:255', Rule::unique('categories', 'name')->ignore($category)],
+            "{$inputKey}.slug" => ['required', 'string', 'max:255', 'regex:/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', Rule::unique('categories', 'slug')->ignore($category)],
         ]);
 
-        $category->update($validated);
+        $category->update($validated['category_update'][$category->id]);
 
         return redirect()->route('admin.categories')->with('status', 'カテゴリを更新しました。');
     }
