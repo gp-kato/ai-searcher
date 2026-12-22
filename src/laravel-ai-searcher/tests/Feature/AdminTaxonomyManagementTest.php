@@ -99,6 +99,12 @@ class AdminTaxonomyManagementTest extends TestCase
         ])
             ->assertRedirect(route('admin.categories'));
 
+        $this->assertDatabaseHas('tags', [
+            'id' => $tag->id,
+            'name' => 'Writing',
+            'slug' => 'writing-tag',
+        ]);
+
         $this->delete(route('admin.tags.destroy', $tag))
             ->assertRedirect(route('admin.categories'));
 
@@ -129,6 +135,12 @@ class AdminTaxonomyManagementTest extends TestCase
             'function_update' => [$function->id => ['name' => 'Text summary', 'slug' => 'text-summary']],
         ])
             ->assertRedirect(route('admin.categories'));
+
+        $this->assertDatabaseHas('functions', [
+            'id' => $function->id,
+            'name' => 'Text summary',
+            'slug' => 'text-summary',
+        ]);
 
         $this->delete(route('admin.functions.destroy', $function))
             ->assertRedirect(route('admin.categories'));
