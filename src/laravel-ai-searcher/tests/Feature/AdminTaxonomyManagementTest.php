@@ -164,6 +164,58 @@ class AdminTaxonomyManagementTest extends TestCase
         $this->assertDatabaseCount('functions', 0);
     }
 
+    public function test_non_admin_cannot_update_or_delete_taxonomies(): void
+    {
+        $user = User::factory()->create(['is_admin' => false]);
+        $category = Category::query()->create(['name' => 'Writing', 'slug' => 'writing']);
+        $tag = Tag::query()->create(['name' => 'Drafting', 'slug' => 'drafting']);
+        $function = ToolFunction::query()->create(['name' => 'Summarization', 'slug' => 'summarization']);
+        $tool = Tool::query()->create([
+            'category_id' => $category->id,
+            'name' => 'Example tool',
+            'url' => 'https://example.com',
+            'description' => 'Example description',
+            'pricing_system' => 'Free',
+        ]);
+        $tool->tags()->attach($tag);
+        $tool->functions()->attach($function);
+
+        $this->actingAs($user);
+        $this->put(route('admin.categories.update', $category), [
+            'category_update' => [$category->id => ['name' => 'Changed category', 'slug' => 'changed-category']],
+        ])->assertForbidden();
+        $this->delete(route('admin.categories.destroy', $category))->assertForbidden();
+
+        $this->put(route('admin.tags.update', $tag), [
+            'tag_update' => [$tag->id => ['name' => 'Changed tag', 'slug' => 'changed-tag']],
+        ])->assertForbidden();
+        $this->delete(route('admin.tags.destroy', $tag))->assertForbidden();
+
+        $this->put(route('admin.functions.update', $function), [
+            'function_update' => [$function->id => ['name' => 'Changed function', 'slug' => 'changed-function']],
+        ])->assertForbidden();
+        $this->delete(route('admin.functions.destroy', $function))->assertForbidden();
+
+        $this->assertDatabaseHas('categories', [
+            'id' => $category->id,
+            'name' => 'Writing',
+            'slug' => 'writing',
+        ]);
+        $this->assertDatabaseHas('tags', [
+            'id' => $tag->id,
+            'name' => 'Drafting',
+            'slug' => 'drafting',
+        ]);
+        $this->assertDatabaseHas('functions', [
+            'id' => $function->id,
+            'name' => 'Summarization',
+            'slug' => 'summarization',
+        ]);
+        $this->assertDatabaseHas('tools', ['id' => $tool->id, 'category_id' => $category->id]);
+        $this->assertDatabaseHas('tag_tool', ['tag_id' => $tag->id, 'tool_id' => $tool->id]);
+        $this->assertDatabaseHas('tool_function', ['function_id' => $function->id, 'tool_id' => $tool->id]);
+    }
+
     public function test_failed_tag_submission_restores_values_only_in_the_tag_form(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
