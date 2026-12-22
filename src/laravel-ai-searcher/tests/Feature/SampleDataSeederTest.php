@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
+use App\Models\Tag;
 use App\Models\Tool;
+use App\Models\ToolFunction;
 use Database\Seeders\SampleDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -11,6 +14,33 @@ use Tests\TestCase;
 class SampleDataSeederTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_sample_seeder_reuses_taxonomies_when_their_slugs_were_changed(): void
+    {
+        $this->seed(SampleDataSeeder::class);
+
+        Category::query()->where('name', 'サンプル文章生成')->update(['slug' => 'edited-writing']);
+        Tag::query()->where('name', 'サンプル文章作成')->update(['slug' => 'edited-writing-tag']);
+        ToolFunction::query()->where('name', 'サンプルテキスト作成')->update(['slug' => 'edited-text-generation']);
+
+        $this->seed(SampleDataSeeder::class);
+
+        $this->assertDatabaseCount('categories', 4);
+        $this->assertDatabaseCount('tags', 9);
+        $this->assertDatabaseCount('functions', 9);
+        $this->assertDatabaseHas('categories', [
+            'name' => 'サンプル文章生成',
+            'slug' => 'sample-writing',
+        ]);
+        $this->assertDatabaseHas('tags', [
+            'name' => 'サンプル文章作成',
+            'slug' => 'sample-writing',
+        ]);
+        $this->assertDatabaseHas('functions', [
+            'name' => 'サンプルテキスト作成',
+            'slug' => 'sample-text-generation',
+        ]);
+    }
 
     public function test_sample_data_is_repeatable_and_searchable_across_pages(): void
     {

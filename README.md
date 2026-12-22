@@ -84,7 +84,7 @@ docker compose exec php sh -c "cd laravel-ai-searcher && php artisan db:seed --c
 docker compose exec php sh -c "cd laravel-ai-searcher && php artisan db:seed --class=DevelopmentSeeder"
 ```
 
-ブラウザーで <http://localhost/> を開くと検索画面を試せます。サンプルデータは4カテゴリ・12ツールで、`Free`・`Freemium`・`Paid`を含みます。Seederは専用の固定キーで既存データを更新するため、繰り返し実行しても重複しません。サンプルのツール名と`example.com`のリンクは動作確認用です。
+ブラウザーで <http://localhost/> を開くと検索画面を試せます。サンプルデータは4カテゴリ・12ツールで、`Free`・`Freemium`・`Paid`を含みます。Seederは既存データを名前やツールURLで照合するため、繰り返し実行しても重複しません。カテゴリ・タグ・対応機能の名前を変更した場合は別データとして追加されます。slugを変更した場合は、再実行時にSeeder定義のslugへ戻ります。サンプルのツール名と`example.com`のリンクは動作確認用です。
 
 ### 検索画面の使い方
 

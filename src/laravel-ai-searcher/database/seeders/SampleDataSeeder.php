@@ -44,24 +44,24 @@ class SampleDataSeeder extends Seeder
         $categoryIds = [];
         foreach ($categories as $slug => $name) {
             $categoryIds[$slug] = Category::query()->updateOrCreate(
-                ['slug' => $slug],
                 ['name' => $name],
+                ['slug' => $slug],
             )->id;
         }
 
         $tagIds = [];
         foreach ($tags as $slug => $name) {
             $tagIds[$slug] = Tag::query()->updateOrCreate(
-                ['slug' => $slug],
                 ['name' => $name],
+                ['slug' => $slug],
             )->id;
         }
 
         $functionIds = [];
         foreach ($functions as $slug => $name) {
             $functionIds[$slug] = ToolFunction::query()->updateOrCreate(
-                ['slug' => $slug],
                 ['name' => $name],
+                ['slug' => $slug],
             )->id;
         }
 
