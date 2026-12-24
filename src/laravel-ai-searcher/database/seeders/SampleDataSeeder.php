@@ -43,26 +43,17 @@ class SampleDataSeeder extends Seeder
 
         $categoryIds = [];
         foreach ($categories as $slug => $name) {
-            $categoryIds[$slug] = Category::query()->updateOrCreate(
-                ['slug' => $slug],
-                ['name' => $name],
-            )->id;
+            $categoryIds[$slug] = $this->upsertTaxonomy(Category::class, $slug, $name);
         }
 
         $tagIds = [];
         foreach ($tags as $slug => $name) {
-            $tagIds[$slug] = Tag::query()->updateOrCreate(
-                ['slug' => $slug],
-                ['name' => $name],
-            )->id;
+            $tagIds[$slug] = $this->upsertTaxonomy(Tag::class, $slug, $name);
         }
 
         $functionIds = [];
         foreach ($functions as $slug => $name) {
-            $functionIds[$slug] = ToolFunction::query()->updateOrCreate(
-                ['slug' => $slug],
-                ['name' => $name],
-            )->id;
+            $functionIds[$slug] = $this->upsertTaxonomy(ToolFunction::class, $slug, $name);
         }
 
         $tools = [
@@ -209,5 +200,26 @@ class SampleDataSeeder extends Seeder
             $tool->tags()->sync(array_map(fn (string $slug): int => $tagIds[$slug], $sample['tags']));
             $tool->functions()->sync(array_map(fn (string $slug): int => $functionIds[$slug], $sample['functions']));
         }
+    }
+
+    /**
+     * @param  class-string<Category|Tag|ToolFunction>  $modelClass
+     */
+    private function upsertTaxonomy(string $modelClass, string $slug, string $name): int
+    {
+        $taxonomy = $modelClass::query()->where('slug', $slug)->first()
+            ?? $modelClass::query()->where('name', $name)->first();
+
+        if (! $taxonomy) {
+            $taxonomy = new $modelClass;
+        }
+
+        $taxonomy->fill([
+            'name' => $name,
+            'slug' => $slug,
+        ]);
+        $taxonomy->save();
+
+        return $taxonomy->id;
     }
 }

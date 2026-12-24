@@ -66,7 +66,7 @@
                                 @endforeach
                             </select>
                             <x-input-error :messages="$errors->get('category_id')" class="mt-2" />
-                            <a class="mt-2 inline-block text-sm text-indigo-600 underline hover:text-indigo-900 dark:text-indigo-400" href="{{ route('admin.categories') }}">カテゴリを追加</a>
+                            <a class="mt-2 inline-block text-sm text-indigo-600 underline hover:text-indigo-900 dark:text-indigo-400" href="{{ route('admin.categories') }}">カテゴリ・タグ・対応機能を管理</a>
                         </div>
 
                         <div>
