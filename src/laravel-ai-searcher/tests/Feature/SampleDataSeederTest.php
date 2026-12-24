@@ -42,6 +42,33 @@ class SampleDataSeederTest extends TestCase
         ]);
     }
 
+    public function test_sample_seeder_reuses_taxonomies_when_their_names_were_changed(): void
+    {
+        $this->seed(SampleDataSeeder::class);
+
+        Category::query()->where('slug', 'sample-writing')->update(['name' => 'Edited writing']);
+        Tag::query()->where('slug', 'sample-writing')->update(['name' => 'Edited writing tag']);
+        ToolFunction::query()->where('slug', 'sample-text-generation')->update(['name' => 'Edited text generation']);
+
+        $this->seed(SampleDataSeeder::class);
+
+        $this->assertDatabaseCount('categories', 4);
+        $this->assertDatabaseCount('tags', 9);
+        $this->assertDatabaseCount('functions', 9);
+        $this->assertDatabaseHas('categories', [
+            'name' => 'サンプル文章生成',
+            'slug' => 'sample-writing',
+        ]);
+        $this->assertDatabaseHas('tags', [
+            'name' => 'サンプル文章作成',
+            'slug' => 'sample-writing',
+        ]);
+        $this->assertDatabaseHas('functions', [
+            'name' => 'サンプルテキスト作成',
+            'slug' => 'sample-text-generation',
+        ]);
+    }
+
     public function test_sample_data_is_repeatable_and_searchable_across_pages(): void
     {
         Carbon::setTestNow('2026-10-28 12:00:00');
